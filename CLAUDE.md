@@ -27,6 +27,8 @@ carry over.
 
 ## Current live infrastructure (Terraform-managed)
 
+- ⚠️ **2026-11-22: moving to a NEW AWS account** (old one's free tier ended, key dead). The account/runner
+  details below are historical. Terraform now runs **from the laptop**. See `OBSERVABILITY_HANDOFF.md` → RESUME HERE.
 - **AWS account** `312850677976` (IAM user `Dhotre`), region **ap-south-1**.
 - **Terraform runs from an EC2 box, not a laptop** — the *original* Phase-3 instance
   (`i-015027ae63346a94b`, tag `Trialnest`, key pair `trialnest`) was repurposed as the

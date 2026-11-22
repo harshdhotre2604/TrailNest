@@ -5,8 +5,8 @@ with GitHub Actions instead of ArgoCD. Modelled on the "End-to-End Kubernetes
 Three-Tier DevSecOps" course project, kept on our own (non-Kubernetes) architecture.
 
 - **Full guide with diagrams & explanations:** https://claude.ai/artifact/5EpZ1LYWrWDUNH7TMEt6Mc
-- **Branch:** `feature/observability` (local only, **not pushed yet**)
-- **Last updated:** 2026-10-12
+- **Branch:** `feature/observability`: pushed, PR open against `main`, `checks` green, **NOT merged**
+- **Last updated:** 2026-11-22 (⏸ paused: AWS free tier ended, waiting on a new AWS account)
 - **Resuming with Claude?** Say: *"read OBSERVABILITY_HANDOFF.md and continue from the first unchecked step"*.
 
 ---
@@ -17,7 +17,9 @@ Three-Tier DevSecOps" course project, kept on our own (non-Kubernetes) architect
 |---|---|---|
 | 0 | Slack app + webhook, `#trailnest-alerts`, test message | ✅ Done |
 | 1 | Backend `/metrics` (prom-client) + `npm test` | ✅ Done, verified in Docker |
-| 2 | `monitoring/` stack running locally | ✅ Slack drill done 2026-11-19 · dashboards built (⚠️ **not committed yet**, see Step 2) |
+| 2 | `monitoring/` stack running locally | ✅ Slack drill done 2026-11-19 · 5 dashboards committed (`c7f651f`) |
+| — | Step 3: push + PR, `checks` green | ✅ Done 2026-11-21 (PR **not merged**, on purpose) |
+| — | Step 4: GitHub secrets incl. `SLACK_WEBHOOK_URL` | ✅ Done 2026-11-21 (AWS key secrets must be replaced, see RESUME HERE) |
 | 3 | node_exporter + cAdvisor on app instances | ✅ Code done (AWS-only, tested in Phase 5) |
 | 4 | Terraform monitoring tier | ✅ Code done, `terraform validate` passes |
 | 7 | GitHub Actions: checks / reload-monitoring / notify | ✅ Code done, actionlint passes |
@@ -36,18 +38,43 @@ c61f715 Add Prometheus/Alertmanager/Grafana monitoring stack
 
 ---
 
-## ▶ RESUME HERE (2026-11-20)
+## ▶ RESUME HERE (paused 2026-11-22: new AWS account needed)
 
-Steps 1 + 2 are done. Containers were stopped (`docker compose stop`), not removed.
-1. Start Docker Desktop, then `docker compose up -d` and `docker compose -f monitoring/docker-compose.yml up -d`
-2. **Commit the dashboards.** They're untracked on the working tree, and `feature/mytripstays-partner-feed`
-   (which has its own uncommitted partner-feed edits) points at the same commit as `feature/observability`:
-   ```powershell
-   git switch feature/observability
-   git add monitoring/grafana/dashboards
-   git commit -m "Add Golden Signals + community Grafana dashboards"
-   ```
-3. Continue with **Step 3** (push branch, open PR, check that `checks` goes green).
+**Why paused:** the old AWS account's (`312850677976`) free tier ended, and its access key is rejected
+(`InvalidClientTokenId`). The user is creating a **new AWS account**. Nothing is running on AWS
+(local `terraform.tfstate` holds 0 resources), so nothing is being billed.
+
+**Done:** Steps 1–4 (Slack drill, dashboards committed, PR open with `checks` green, GitHub secrets set).
+**Left:** new-account setup below, then Step 5 (from 5b), Step 6, Step 9.
+
+**Decisions already made:**
+- Terraform runs **on the laptop** (Terraform v1.14.5 already installed; the state file is local in `terraform/`).
+  The old runner EC2 box belonged to the old account and is gone. Ignore every mention of it below.
+- `NEXT_PUBLIC_API_URL` is a GitHub **variable** (Variables tab), not a secret. Update it only *after*
+  `terraform apply` (5d), because the ALB DNS name is new every rebuild.
+- The Terraform code doesn't hardcode the account ID, so the new account needs no code changes.
+
+**New-account setup (free, do in this order):**
+1. In the new account: IAM → create user (e.g. `trailnest-admin`) with `AdministratorAccess` →
+   Security credentials → Create access key (CLI).
+2. Laptop: `aws configure` (new key, region `ap-south-1`, json) → `aws sts get-caller-identity` shows the NEW account.
+3. GitHub → Settings → Secrets and variables → Actions → **Secrets**: replace `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`.
+   Check that **Variables** has `AWS_REGION=ap-south-1`, `ASG_NAME=trailnest-asg`, `NEXT_PUBLIC_API_URL`.
+4. `winget install Amazon.SessionManagerPlugin` → reopen PowerShell → `session-manager-plugin --version`.
+5. `terraform/terraform.tfvars` currently has only `gemini_api_key`. Add the webhook (single quotes, no leading space):
+   `Add-Content terraform\terraform.tfvars 'slack_webhook_url = "https://hooks.slack.com/services/..."'`
+6. In `terraform/`, delete the old-account leftovers so `init` starts clean: `.terraform\` folder,
+   `.terraform.lock.hcl` (if any), `terraform.tfstate`, `terraform.tfstate.backup`. Only do this while the state
+   holds 0 resources, which is true as of 2026-11-22.
+7. Check for free-tier/credit limits on the new account: the stack (NAT GW, ALB, Multi-AZ RDS, 3× t3.small) is
+   **not** free-tier. It costs about $1–2 for a 3–4 h session.
+
+Then continue at **Step 5b** (merge the PR) → 5c (`terraform init/plan/apply` on the laptop) → 5d → 5e → 5f → Step 6 → Step 9.
+Ask Claude: *"read OBSERVABILITY_HANDOFF.md RESUME HERE and guide me from the new-account setup"*.
+
+**Local state when paused:** the local Docker stacks were stopped (`docker compose stop`, not removed). The working tree
+has unrelated uncommitted MyTripStays partner-feed edits (`.env.example`, `docker-compose.yml`, `frontend/app/mytripstays/`...),
+so never run `git add .`.
 
 ## Step 1 — Local Slack drill ✅ DONE 2026-11-19
 
