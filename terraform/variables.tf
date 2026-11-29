@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS region to deploy into."
   type        = string
-  default     = "ap-south-1"
+  default     = "ap-southeast-2"
 }
 
 variable "app_instance_type" {
@@ -49,4 +49,16 @@ variable "gemini_api_key" {
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "slack_webhook_url" {
+  description = "Slack incoming-webhook URL for #trailnest-alerts. Set in terraform.tfvars (gitignored), never committed."
+  type        = string
+  sensitive   = true
+}
+
+variable "monitoring_instance_type" {
+  description = "Monitoring box: Prometheus + Alertmanager + Grafana + Blackbox + YACE. t3.small is enough at this scale."
+  type        = string
+  default     = "t3.small"
 }
