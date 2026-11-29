@@ -17,7 +17,7 @@
 x-awslogs: &awslogs
   driver: awslogs
   options:
-    awslogs-region: ap-south-1
+    awslogs-region: ap-southeast-2
     awslogs-group: /trailnest/containers
     tag: "{{.Name}}-{{.ID}}"
 

@@ -44,12 +44,15 @@ resource "aws_autoscaling_group" "trailnest" {
   name                = "trailnest-asg"
   vpc_zone_identifier = [aws_subnet.private_a.id, aws_subnet.private_b.id]
 
-  # min=1 so a single AZ outage can't take TrailNest fully down; max=3 gives
-  # an Instance Refresh room to launch a replacement before terminating the
-  # old one (surge), instead of dropping capacity first.
-  min_size         = 1
-  max_size         = 3
+  # min=2 keeps one instance per AZ at all times; max=4 is the ceiling the
+  # CPU target-tracking policy below may scale out to under load.
+  min_size         = 2
+  max_size         = 4
   desired_capacity = var.asg_desired_capacity
+
+  # Same warm-up as the health-check grace period: a booting instance's CPU
+  # is ignored by the scaling policy until it is actually serving.
+  default_instance_warmup = 420
 
   launch_template {
     id      = aws_launch_template.trailnest.id
@@ -83,5 +86,27 @@ resource "aws_autoscaling_group" "trailnest" {
     key                 = "Project"
     value               = "trailnest"
     propagate_at_launch = true
+  }
+
+  # The scaling policy owns desired_capacity after creation. Without this,
+  # every `terraform apply` would reset a scaled-out ASG back to 2.
+  lifecycle {
+    ignore_changes = [desired_capacity]
+  }
+}
+
+# Auto scaling: AWS adds instances when the ASG's average CPU stays above 50%
+# and removes them (never below min_size) when it falls. Target tracking
+# creates and manages its own CloudWatch alarms.
+resource "aws_autoscaling_policy" "cpu_target" {
+  name                   = "trailnest-cpu-50"
+  autoscaling_group_name = aws_autoscaling_group.trailnest.name
+  policy_type            = "TargetTrackingScaling"
+
+  target_tracking_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+    target_value = 50
   }
 }

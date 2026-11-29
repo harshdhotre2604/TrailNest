@@ -57,9 +57,9 @@ c61f715 Add Prometheus/Alertmanager/Grafana monitoring stack
 **New-account setup (free, do in this order):**
 1. In the new account: IAM → create user (e.g. `trailnest-admin`) with `AdministratorAccess` →
    Security credentials → Create access key (CLI).
-2. Laptop: `aws configure` (new key, region `ap-south-1`, json) → `aws sts get-caller-identity` shows the NEW account.
+2. Laptop: `aws configure` (new key, region `ap-southeast-2`, json) → `aws sts get-caller-identity` shows the NEW account.
 3. GitHub → Settings → Secrets and variables → Actions → **Secrets**: replace `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`.
-   Check that **Variables** has `AWS_REGION=ap-south-1`, `ASG_NAME=trailnest-asg`, `NEXT_PUBLIC_API_URL`.
+   Check that **Variables** has `AWS_REGION=ap-southeast-2`, `ASG_NAME=trailnest-asg`, `NEXT_PUBLIC_API_URL`.
 4. `winget install Amazon.SessionManagerPlugin` → reopen PowerShell → `session-manager-plugin --version`.
 5. `terraform/terraform.tfvars` currently has only `gemini_api_key`. Add the webhook (single quotes, no leading space):
    `Add-Content terraform\terraform.tfvars 'slack_webhook_url = "https://hooks.slack.com/services/..."'`
@@ -191,7 +191,7 @@ Repo → **Settings → Secrets and variables → Actions**:
 
 - [ ] New **secret** `SLACK_WEBHOOK_URL` = your webhook URL
 - [ ] Still present — secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
-- [ ] Still present — variables: `AWS_REGION` = `ap-south-1`, `ASG_NAME` = `trailnest-asg`, `NEXT_PUBLIC_API_URL`
+- [ ] Still present — variables: `AWS_REGION` = `ap-southeast-2`, `ASG_NAME` = `trailnest-asg`, `NEXT_PUBLIC_API_URL`
 - [ ] IAM user `Dhotre` can call `ssm:SendCommand` (needed by the `reload-monitoring` job)
 
 ---
@@ -281,7 +281,8 @@ Shell on an app instance: `aws ssm start-session --target <app-instance-id>`, th
 | Backend crash | `sudo docker stop trailnest-backend-1` | ALB marks it unhealthy ~45s, ASG **replaces the instance** (health check type ELB). BackendDown may fire then resolve. **No SiteDown** (other AZ serves). | Nothing — self-heals |
 | Disk full | `df -h /` then `sudo fallocate -l <N>G /var/tmp/fill` (leave <15% free) | **HostLowDisk** after 5 min | `sudo rm /var/tmp/fill` |
 | CPU | `sudo apt-get install -y stress-ng && stress-ng --cpu 2 --timeout 15m` | **HostHighCpu** after 10 min | ends by itself |
-| Site down | `aws autoscaling update-auto-scaling-group --auto-scaling-group-name trailnest-asg --min-size 0 --desired-capacity 0` | **SiteDown** ×2 in ~2–3 min; warnings suppressed | `... --min-size 1 --desired-capacity 2` → no false ExporterDown during boot → RESOLVED |
+| Site down | `aws autoscaling update-auto-scaling-group --auto-scaling-group-name trailnest-asg --min-size 0 --desired-capacity 0` | **SiteDown** ×2 in ~2–3 min; warnings suppressed | `... --min-size 2 --desired-capacity 2` → no false ExporterDown during boot → RESOLVED |
+| Auto scaling | `stress-ng --cpu 0 --timeout 20m` on **both** app instances | ASG Activity: scale-out 2→3 (→4) in ~5–8 min, new targets appear in `/targets` | stop stress → scale-in back to 2 after ~15 min |
 | Self-healing / discovery | `aws autoscaling terminate-instance-in-auto-scaling-group --instance-id <id> --no-should-decrement-desired-capacity` | **No alert**; old target vanishes, new one appears in `/targets` | nothing |
 | Deploy notice | push any commit to `main` | Slack pipeline message | nothing |
 

@@ -2,7 +2,7 @@ apiVersion: v1alpha1
 discovery:
   jobs:
     - type: AWS/RDS
-      regions: [ap-south-1]
+      regions: [ap-southeast-2]
       period: 300
       length: 300
       metrics:
@@ -11,7 +11,7 @@ discovery:
         - { name: DatabaseConnections, statistics: [Average] }
         - { name: FreeableMemory, statistics: [Average] }
     - type: AWS/ApplicationELB
-      regions: [ap-south-1]
+      regions: [ap-southeast-2]
       period: 60
       length: 300
       metrics:

@@ -19,7 +19,7 @@ scrape_configs:
   # replacement shows up here on its own and the terminated one drops out.
   - job_name: node
     ec2_sd_configs:
-      - region: ap-south-1
+      - region: ap-southeast-2
         port: 9100
         filters: &app
           - { name: "tag:Name", values: ["trailnest-app"] }
@@ -29,11 +29,11 @@ scrape_configs:
       - { source_labels: [__meta_ec2_availability_zone], target_label: az }
 
   - job_name: cadvisor
-    ec2_sd_configs: [{ region: ap-south-1, port: 8080, filters: *app }]
+    ec2_sd_configs: [{ region: ap-southeast-2, port: 8080, filters: *app }]
     relabel_configs: *labels
 
   - job_name: backend
-    ec2_sd_configs: [{ region: ap-south-1, port: 4000, filters: *app }]
+    ec2_sd_configs: [{ region: ap-southeast-2, port: 4000, filters: *app }]
     relabel_configs: *labels
 
   - job_name: blackbox
