@@ -266,7 +266,7 @@ cd /opt/trailnest/monitoring && sudo docker compose ps && sudo docker compose lo
 |---|---|
 | Target DOWN, "context deadline exceeded" | security group (app SG must allow 4000/9100/8080 from monitoring SG) |
 | YACE / Prometheus EC2 SD: "no credentials" / IMDS errors | metadata hop limit (must be 2 on the monitoring instance) |
-| YACE container restarting, "unknown flag" | flags changed between versions — `docker run --rm quay.io/prometheuscommunity/yet-another-cloudwatch-exporter:v0.61.2 --help` |
+| YACE container restarting, "unknown flag" | flags changed between versions — `docker run --rm quay.io/prometheuscommunity/yet-another-cloudwatch-exporter:v0.62.1 --help` |
 | No Slack on AWS | `/opt/trailnest/monitoring/alertmanager/secrets/slack_webhook` empty → SSM param / tfvars |
 | App instance boot: `set: pipefail\r` | CRLF line endings — `.gitattributes` should prevent this |
 

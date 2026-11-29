@@ -51,7 +51,7 @@ services:
   # Reads RDS + ALB metrics from CloudWatch. Needs AWS credentials (the
   # monitoring box's instance role), so it only starts under --profile aws.
   yace:
-    image: quay.io/prometheuscommunity/yet-another-cloudwatch-exporter:v0.61.2
+    image: quay.io/prometheuscommunity/yet-another-cloudwatch-exporter:v0.62.1
     profiles: [aws]
     restart: unless-stopped
     # Default listen address is 127.0.0.1:5000 — unreachable from Prometheus
